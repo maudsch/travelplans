@@ -1,0 +1,799 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Wereldreis Dashboard</title>
+  <style>
+    :root {
+      --bg: #0f1117;
+      --surface: #1a1d27;
+      --card: #22263a;
+      --border: #2e3350;
+      --accent: #4f7cff;
+      --accent2: #7c3aed;
+      --green: #22c55e;
+      --yellow: #f59e0b;
+      --red: #ef4444;
+      --text: #e2e8f0;
+      --muted: #7c8db5;
+      --radius: 14px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 24px 16px 60px;
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 36px;
+    }
+
+    header h1 {
+      font-size: 2rem;
+      font-weight: 700;
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    header p {
+      color: var(--muted);
+      margin-top: 6px;
+      font-size: 0.95rem;
+    }
+
+    /* Overall progress */
+    .overall {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px 24px;
+      max-width: 860px;
+      margin: 0 auto 32px;
+    }
+
+    .overall h2 { font-size: 1rem; color: var(--muted); margin-bottom: 10px; letter-spacing: .05em; text-transform: uppercase; }
+
+    .progress-bar-wrap {
+      background: var(--bg);
+      border-radius: 999px;
+      height: 14px;
+      overflow: hidden;
+    }
+
+    .progress-bar-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, var(--accent), var(--accent2));
+      transition: width .4s ease;
+    }
+
+    .progress-label {
+      text-align: right;
+      font-size: .85rem;
+      color: var(--muted);
+      margin-top: 6px;
+    }
+
+    /* Grid */
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+      gap: 20px;
+      max-width: 860px;
+      margin: 0 auto;
+    }
+
+    /* Cards */
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 16px 20px 14px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .card-icon {
+      font-size: 1.4rem;
+      line-height: 1;
+    }
+
+    .card-title {
+      font-size: 1rem;
+      font-weight: 600;
+      flex: 1;
+    }
+
+    .card-count {
+      font-size: .8rem;
+      color: var(--muted);
+      background: var(--bg);
+      border-radius: 999px;
+      padding: 2px 10px;
+    }
+
+    .card-progress {
+      height: 4px;
+      background: var(--bg);
+    }
+
+    .card-progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--accent), var(--accent2));
+      transition: width .4s ease;
+    }
+
+    .card-body { padding: 12px 20px 18px; }
+
+    /* Checklist */
+    .checklist { list-style: none; }
+
+    .checklist li {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 7px 0;
+      border-bottom: 1px solid var(--border);
+      cursor: pointer;
+      user-select: none;
+      transition: opacity .2s;
+    }
+
+    .checklist li:last-child { border-bottom: none; }
+
+    .checklist li.done { opacity: .45; }
+
+    .checklist li.done .item-label { text-decoration: line-through; color: var(--muted); }
+
+    .checkbox {
+      width: 18px;
+      height: 18px;
+      border: 2px solid var(--border);
+      border-radius: 5px;
+      flex-shrink: 0;
+      margin-top: 2px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background .2s, border-color .2s;
+      background: var(--bg);
+    }
+
+    .checklist li.done .checkbox {
+      background: var(--green);
+      border-color: var(--green);
+    }
+
+    .checkbox::after {
+      content: '';
+      display: none;
+      width: 5px;
+      height: 9px;
+      border: 2px solid #fff;
+      border-top: none;
+      border-left: none;
+      transform: rotate(45deg) translateY(-1px);
+    }
+
+    .checklist li.done .checkbox::after { display: block; }
+
+    .item-label { font-size: .9rem; line-height: 1.4; }
+
+    .item-tag {
+      font-size: .7rem;
+      padding: 1px 7px;
+      border-radius: 999px;
+      margin-left: auto;
+      flex-shrink: 0;
+      margin-top: 3px;
+    }
+
+    .tag-urgent { background: rgba(239,68,68,.2); color: var(--red); }
+    .tag-important { background: rgba(245,158,11,.2); color: var(--yellow); }
+    .tag-normal { background: rgba(79,124,255,.15); color: var(--accent); }
+
+    /* Budget card - full width */
+    .card.budget { grid-column: 1 / -1; }
+
+    .budget-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .budget-item {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px 16px;
+    }
+
+    .budget-item label {
+      display: block;
+      font-size: .75rem;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: .05em;
+      margin-bottom: 6px;
+    }
+
+    .budget-item .amount {
+      font-size: 1.3rem;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .budget-item input[type=number] {
+      width: 100%;
+      background: transparent;
+      border: none;
+      border-bottom: 1px solid var(--border);
+      color: var(--text);
+      font-size: 1.3rem;
+      font-weight: 700;
+      outline: none;
+      padding: 2px 0;
+      -moz-appearance: textfield;
+    }
+
+    .budget-item input[type=number]::-webkit-inner-spin-button { display: none; }
+
+    .budget-summary {
+      display: flex;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .budget-pill {
+      flex: 1;
+      min-width: 140px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px 16px;
+      text-align: center;
+    }
+
+    .budget-pill .pill-label { font-size: .75rem; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; margin-bottom: 4px; }
+
+    .budget-pill .pill-value { font-size: 1.5rem; font-weight: 700; }
+
+    .pill-income .pill-value { color: var(--green); }
+    .pill-expense .pill-value { color: var(--red); }
+    .pill-balance .pill-value { color: var(--accent); }
+
+    /* Route card */
+    .route-list { list-style: none; }
+
+    .route-step {
+      display: flex;
+      align-items: flex-start;
+      gap: 14px;
+      padding: 10px 0;
+      position: relative;
+    }
+
+    .route-step:not(:last-child)::after {
+      content: '';
+      position: absolute;
+      left: 10px;
+      top: 30px;
+      bottom: -10px;
+      width: 2px;
+      background: var(--border);
+    }
+
+    .route-dot {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: var(--accent);
+      border: 3px solid var(--bg);
+      flex-shrink: 0;
+      margin-top: 2px;
+      cursor: pointer;
+      transition: background .2s;
+      position: relative;
+      z-index: 1;
+    }
+
+    .route-step.visited .route-dot { background: var(--green); }
+
+    .route-step .route-info { flex: 1; }
+
+    .route-info strong { font-size: .95rem; display: block; }
+
+    .route-info span { font-size: .8rem; color: var(--muted); }
+
+    .route-duration {
+      font-size: .75rem;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 2px 10px;
+      color: var(--muted);
+    }
+
+    .add-btn {
+      width: 100%;
+      margin-top: 12px;
+      padding: 8px;
+      background: transparent;
+      border: 1px dashed var(--border);
+      border-radius: 8px;
+      color: var(--muted);
+      font-size: .85rem;
+      cursor: pointer;
+      transition: border-color .2s, color .2s;
+    }
+
+    .add-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+    /* Deadline ribbon */
+    .departure-banner {
+      max-width: 860px;
+      margin: 0 auto 24px;
+      background: linear-gradient(135deg, rgba(79,124,255,.15), rgba(124,58,237,.15));
+      border: 1px solid rgba(79,124,255,.3);
+      border-radius: var(--radius);
+      padding: 14px 22px;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .departure-banner .dep-label { color: var(--muted); font-size: .85rem; }
+
+    .departure-banner .dep-date input {
+      background: transparent;
+      border: none;
+      border-bottom: 1px solid var(--border);
+      color: var(--text);
+      font-size: 1rem;
+      font-weight: 600;
+      outline: none;
+      cursor: pointer;
+    }
+
+    .dep-countdown {
+      margin-left: auto;
+      font-size: 1.1rem;
+      font-weight: 700;
+      color: var(--accent);
+    }
+
+    @media (max-width: 500px) {
+      header h1 { font-size: 1.5rem; }
+      .dep-countdown { font-size: .95rem; }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>🌍 Wereldreis Dashboard</h1>
+  <p>Alles wat geregeld moet worden voor vertrek</p>
+</header>
+
+<!-- Vertrekdatum -->
+<div class="departure-banner">
+  <div>
+    <div class="dep-label">Vertrekdatum</div>
+    <div class="dep-date"><input type="date" id="departureDate" /></div>
+  </div>
+  <div class="dep-countdown" id="countdown">Stel je vertrekdatum in</div>
+</div>
+
+<!-- Totale voortgang -->
+<div class="overall">
+  <h2>Totale voortgang</h2>
+  <div class="progress-bar-wrap">
+    <div class="progress-bar-fill" id="totalBar" style="width:0%"></div>
+  </div>
+  <div class="progress-label" id="totalLabel">0 / 0 taken afgerond</div>
+</div>
+
+<div class="grid" id="grid">
+
+  <!-- HUIS VERKOPEN -->
+  <div class="card" data-section="verkopen">
+    <div class="card-header">
+      <span class="card-icon">🏠</span>
+      <span class="card-title">Huis Verkopen</span>
+      <span class="card-count" id="count-verkopen">0/0</span>
+    </div>
+    <div class="card-progress"><div class="card-progress-fill" id="bar-verkopen" style="width:0%"></div></div>
+    <div class="card-body">
+      <ul class="checklist" id="list-verkopen">
+        <li data-tag="urgent"><span class="checkbox"></span><span class="item-label">Makelaar kiezen en inschakelen</span><span class="item-tag tag-urgent">Urgent</span></li>
+        <li data-tag="urgent"><span class="checkbox"></span><span class="item-label">Waardebepaling laten uitvoeren</span><span class="item-tag tag-urgent">Urgent</span></li>
+        <li data-tag="important"><span class="checkbox"></span><span class="item-label">Energielabel aanvragen</span><span class="item-tag tag-important">Belangrijk</span></li>
+        <li data-tag="important"><span class="checkbox"></span><span class="item-label">Huis stylen / kleine reparaties uitvoeren</span><span class="item-tag tag-important">Belangrijk</span></li>
+        <li data-tag="important"><span class="checkbox"></span><span class="item-label">Professionele foto's laten maken</span><span class="item-tag tag-important">Belangrijk</span></li>
+        <li data-tag="normal"><span class="checkbox"></span><span class="item-label">Huis op Funda plaatsen</span><span class="item-tag tag-normal">Normaal</span></li>
+        <li data-tag="normal"><span class="checkbox"></span><span class="item-label">Bezichtigingen plannen en begeleiden</span><span class="item-tag tag-normal">Normaal</span></li>
+        <li data-tag="urgent"><span class="checkbox"></span><span class="item-label">Bod accepteren en onderhandelen</span><span class="item-tag tag-urgent">Urgent</span></li>
+        <li data-tag="urgent"><span class="checkbox"></span><span class="item-label">Koopcontract tekenen bij notaris</span><span class="item-tag tag-urgent">Urgent</span></li>
+        <li data-tag="important"><span class="checkbox"></span><span class="item-label">Hypotheek aflossen / overdracht regelen</span><span class="item-tag tag-important">Belangrijk</span></li>
+        <li data-tag="normal"><span class="checkbox"></span><span class="item-label">Sleutels overdragen</span><span class="item-tag tag-normal">Normaal</span></li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- HUIS OPRUIMEN -->
+  <div class="card" data-section="opruimen">
+    <div class="card-header">
+      <span class="card-icon">📦</span>
+      <span class="card-title">Huis Opruimen</span>
+      <span class="card-count" id="count-opruimen">0/0</span>
+    </div>
+    <div class="card-progress"><div class="card-progress-fill" id="bar-opruimen" style="width:0%"></div></div>
+    <div class="card-body">
+      <ul class="checklist" id="list-opruimen">
+        <li><span class="checkbox"></span><span class="item-label">Inventaris maken: wat meenemen, weggeven, verkopen, weggooien</span></li>
+        <li><span class="checkbox"></span><span class="item-label">Meubels verkopen (Marktplaats / via vrienden)</span></li>
+        <li><span class="checkbox"></span><span class="item-label">Kleding uitzoeken en doneren</span></li>
+        <li><span class="checkbox"></span><span class="item-label">Boeken, films, spellen doneren of verkopen</span></li>
+        <li><span class="checkbox"></span><span class="item-label">Digitale bestanden opschonen en backuppen</span></li>
+        <li><span class="checkbox"></span><span class="item-label">Waardevolle spullen opslaan bij familie/vriend</span></li>
+        <li><span class="checkbox"></span><span class="item-label">Opslagunit regelen (indien nodig)</span></li>
+        <li><span class="checkbox"></span><span class="item-label">Keuken & badkamer leegruimen</span></li>
+        <li><span class="checkbox"></span><span class="item-label">Laatste afval wegbrengen / grofvuil ophalen</span></li>
+        <li><span class="checkbox"></span><span class="item-label">Huis schoonmaken voor overdracht</span></li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- ADMINISTRATIE -->
+  <div class="card" data-section="admin">
+    <div class="card-header">
+      <span class="card-icon">📋</span>
+      <span class="card-title">Administratie</span>
+      <span class="card-count" id="count-admin">0/0</span>
+    </div>
+    <div class="card-progress"><div class="card-progress-fill" id="bar-admin" style="width:0%"></div></div>
+    <div class="card-body">
+      <ul class="checklist" id="list-admin">
+        <li data-tag="urgent"><span class="checkbox"></span><span class="item-label">Paspoort controleren (min. 6 mnd geldig)</span><span class="item-tag tag-urgent">Urgent</span></li>
+        <li data-tag="urgent"><span class="checkbox"></span><span class="item-label">Reisverzekering afsluiten (doorlopend)</span><span class="item-tag tag-urgent">Urgent</span></li>
+        <li data-tag="urgent"><span class="checkbox"></span><span class="item-label">Zorgverzekering: buitenland optie / opzeggen</span><span class="item-tag tag-urgent">Urgent</span></li>
+        <li data-tag="important"><span class="checkbox"></span><span class="item-label">Uitschrijven gemeente (RNI / buitenland)</span><span class="item-tag tag-important">Belangrijk</span></li>
+        <li data-tag="important"><span class="checkbox"></span><span class="item-label">DigiD en BankID up-to-date houden</span><span class="item-tag tag-important">Belangrijk</span></li>
+        <li data-tag="important"><span class="checkbox"></span><span class="item-label">Bankrekening geschikt voor buitenland (Wise/Revolut)</span><span class="item-tag tag-important">Belangrijk</span></li>
+        <li data-tag="important"><span class="checkbox"></span><span class="item-label">Belastingzaken regelen (aangifte, emigratie)</span><span class="item-tag tag-important">Belangrijk</span></li>
+        <li data-tag="normal"><span class="checkbox"></span><span class="item-label">Alle abonnementen opzeggen (gym, tijdschriften…)</span><span class="item-tag tag-normal">Normaal</span></li>
+        <li data-tag="normal"><span class="checkbox"></span><span class="item-label">Nutsbedrijven opzeggen (stroom, gas, water, internet)</span><span class="item-tag tag-normal">Normaal</span></li>
+        <li data-tag="normal"><span class="checkbox"></span><span class="item-label">Telefoonabonnement aanpassen / sim-only</span><span class="item-tag tag-normal">Normaal</span></li>
+        <li data-tag="normal"><span class="checkbox"></span><span class="item-label">Rijbewijs + internationaal rijbewijs aanvragen</span><span class="item-tag tag-normal">Normaal</span></li>
+        <li data-tag="normal"><span class="checkbox"></span><span class="item-label">Vaccinaties en medische check</span><span class="item-tag tag-normal">Normaal</span></li>
+        <li data-tag="normal"><span class="checkbox"></span><span class="item-label">Medicijnen en EHBO-kit samenstellen</span><span class="item-tag tag-normal">Normaal</span></li>
+        <li data-tag="normal"><span class="checkbox"></span><span class="item-label">Vertrouwenspersoon machtigen (post, bank)</span><span class="item-tag tag-normal">Normaal</span></li>
+        <li data-tag="normal"><span class="checkbox"></span><span class="item-label">Kopieën documenten in cloud opslaan</span><span class="item-tag tag-normal">Normaal</span></li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- ROUTE -->
+  <div class="card" data-section="route">
+    <div class="card-header">
+      <span class="card-icon">✈️</span>
+      <span class="card-title">Route van Reis</span>
+      <span class="card-count" id="count-route">0/0</span>
+    </div>
+    <div class="card-progress"><div class="card-progress-fill" id="bar-route" style="width:0%"></div></div>
+    <div class="card-body">
+      <!-- Planning checklist -->
+      <ul class="checklist" id="list-route" style="margin-bottom:16px">
+        <li><span class="checkbox"></span><span class="item-label">Globale route bepalen</span></li>
+        <li><span class="checkbox"></span><span class="item-label">Vluchten boeken (eerste bestemming)</span></li>
+        <li><span class="checkbox"></span><span class="item-label">Visa onderzoeken per land</span></li>
+        <li><span class="checkbox"></span><span class="item-label">Reisroute vastleggen in app (Maps.me / Google)</span></li>
+        <li><span class="checkbox"></span><span class="item-label">Verzekering controleren op landen dekking</span></li>
+      </ul>
+
+      <!-- Bestemmingen -->
+      <div style="font-size:.75rem;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;margin-bottom:8px;">Bestemmingen</div>
+      <ul class="route-list" id="routeStops">
+        <li class="route-step" data-visited="false">
+          <div class="route-dot"></div>
+          <div class="route-info">
+            <strong>🇳🇱 Nederland</strong>
+            <span>Vertrekpunt</span>
+          </div>
+          <span class="route-duration">Start</span>
+        </li>
+        <li class="route-step" data-visited="false">
+          <div class="route-dot"></div>
+          <div class="route-info">
+            <strong contenteditable="true" spellcheck="false">🇯🇵 Japan</strong>
+            <span contenteditable="true" spellcheck="false">Tokyo, Kyoto, Osaka</span>
+          </div>
+          <span class="route-duration" contenteditable="true" spellcheck="false">3 weken</span>
+        </li>
+        <li class="route-step" data-visited="false">
+          <div class="route-dot"></div>
+          <div class="route-info">
+            <strong contenteditable="true" spellcheck="false">🇹🇭 Thailand</strong>
+            <span contenteditable="true" spellcheck="false">Chiang Mai, eilanden</span>
+          </div>
+          <span class="route-duration" contenteditable="true" spellcheck="false">4 weken</span>
+        </li>
+        <li class="route-step" data-visited="false">
+          <div class="route-dot"></div>
+          <div class="route-info">
+            <strong contenteditable="true" spellcheck="false">🇦🇺 Australië</strong>
+            <span contenteditable="true" spellcheck="false">East coast road trip</span>
+          </div>
+          <span class="route-duration" contenteditable="true" spellcheck="false">6 weken</span>
+        </li>
+        <li class="route-step" data-visited="false">
+          <div class="route-dot"></div>
+          <div class="route-info">
+            <strong contenteditable="true" spellcheck="false">🇵🇪 Peru</strong>
+            <span contenteditable="true" spellcheck="false">Machu Picchu, Amazone</span>
+          </div>
+          <span class="route-duration" contenteditable="true" spellcheck="false">3 weken</span>
+        </li>
+      </ul>
+      <button class="add-btn" id="addStop">+ Bestemming toevoegen</button>
+    </div>
+  </div>
+
+  <!-- BUDGET -->
+  <div class="card budget" data-section="budget">
+    <div class="card-header">
+      <span class="card-icon">💰</span>
+      <span class="card-title">Budget</span>
+      <span class="card-count" id="count-budget">0/0</span>
+    </div>
+    <div class="card-progress"><div class="card-progress-fill" id="bar-budget" style="width:0%"></div></div>
+    <div class="card-body">
+
+      <ul class="checklist" id="list-budget" style="margin-bottom:20px">
+        <li><span class="checkbox"></span><span class="item-label">Totaalbudget voor de reis bepalen</span></li>
+        <li><span class="checkbox"></span><span class="item-label">Maandelijks budget per regio uitrekenen</span></li>
+        <li><span class="checkbox"></span><span class="item-label">Noodfonds apart zetten (min. €2.000)</span></li>
+        <li><span class="checkbox"></span><span class="item-label">Inkomsten tijdens reis regelen (remote work / sparen)</span></li>
+        <li><span class="checkbox"></span><span class="item-label">Kosten huis verkopen in kaart brengen (makelaar, notaris)</span></li>
+      </ul>
+
+      <div style="font-size:.75rem;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;margin-bottom:12px;">Budgetoverzicht (€)</div>
+
+      <div class="budget-grid">
+        <div class="budget-item">
+          <label>Opbrengst huis (netto)</label>
+          <input type="number" id="b-huis" value="0" step="1000" />
+        </div>
+        <div class="budget-item">
+          <label>Spaargeld / beleggingen</label>
+          <input type="number" id="b-spaar" value="0" step="500" />
+        </div>
+        <div class="budget-item">
+          <label>Vlucht(en)</label>
+          <input type="number" id="b-vluchten" value="0" step="100" />
+        </div>
+        <div class="budget-item">
+          <label>Accommodatie / maand (gem.)</label>
+          <input type="number" id="b-accom" value="0" step="50" />
+        </div>
+        <div class="budget-item">
+          <label>Levensonderhoud / maand (gem.)</label>
+          <input type="number" id="b-leven" value="0" step="50" />
+        </div>
+        <div class="budget-item">
+          <label>Verzekeringen / jaar</label>
+          <input type="number" id="b-verzek" value="0" step="50" />
+        </div>
+        <div class="budget-item">
+          <label>Opslag / overig vast / jaar</label>
+          <input type="number" id="b-overig" value="0" step="50" />
+        </div>
+        <div class="budget-item">
+          <label>Reisduur (maanden)</label>
+          <input type="number" id="b-maanden" value="12" step="1" min="1" />
+        </div>
+      </div>
+
+      <div class="budget-summary">
+        <div class="budget-pill pill-income">
+          <div class="pill-label">Totaal beschikbaar</div>
+          <div class="pill-value" id="pill-income">€ 0</div>
+        </div>
+        <div class="budget-pill pill-expense">
+          <div class="pill-label">Totale kosten (schatting)</div>
+          <div class="pill-value" id="pill-expense">€ 0</div>
+        </div>
+        <div class="budget-pill pill-balance">
+          <div class="pill-label">Saldo</div>
+          <div class="pill-value" id="pill-balance">€ 0</div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+</div>
+
+<script>
+  // ─── Persist state ───────────────────────────────────────────────────────────
+  const STORE_KEY = 'weltreise_v1';
+
+  function loadState() {
+    try { return JSON.parse(localStorage.getItem(STORE_KEY)) || {}; } catch { return {}; }
+  }
+
+  function saveState(state) {
+    localStorage.setItem(STORE_KEY, JSON.stringify(state));
+  }
+
+  let state = loadState();
+
+  // ─── Checklist logic ─────────────────────────────────────────────────────────
+  const sections = ['verkopen', 'opruimen', 'admin', 'route', 'budget'];
+
+  function updateProgress(sectionId) {
+    const list = document.getElementById('list-' + sectionId);
+    if (!list) return;
+    const items = list.querySelectorAll('li');
+    const done = list.querySelectorAll('li.done').length;
+    const total = items.length;
+    const pct = total ? Math.round((done / total) * 100) : 0;
+
+    document.getElementById('count-' + sectionId).textContent = done + '/' + total;
+    const bar = document.getElementById('bar-' + sectionId);
+    if (bar) bar.style.width = pct + '%';
+  }
+
+  function updateTotalProgress() {
+    let totalDone = 0, totalItems = 0;
+    sections.forEach(id => {
+      const list = document.getElementById('list-' + id);
+      if (!list) return;
+      totalItems += list.querySelectorAll('li').length;
+      totalDone += list.querySelectorAll('li.done').length;
+    });
+    const pct = totalItems ? Math.round((totalDone / totalItems) * 100) : 0;
+    document.getElementById('totalBar').style.width = pct + '%';
+    document.getElementById('totalLabel').textContent = totalDone + ' / ' + totalItems + ' taken afgerond (' + pct + '%)';
+  }
+
+  function initChecklist(sectionId) {
+    const list = document.getElementById('list-' + sectionId);
+    if (!list) return;
+    const saved = state['checks_' + sectionId] || [];
+
+    list.querySelectorAll('li').forEach((li, i) => {
+      if (saved[i]) li.classList.add('done');
+
+      li.addEventListener('click', () => {
+        li.classList.toggle('done');
+        const checks = Array.from(list.querySelectorAll('li')).map(el => el.classList.contains('done'));
+        state['checks_' + sectionId] = checks;
+        saveState(state);
+        updateProgress(sectionId);
+        updateTotalProgress();
+      });
+    });
+
+    updateProgress(sectionId);
+  }
+
+  sections.forEach(initChecklist);
+  updateTotalProgress();
+
+  // ─── Departure date & countdown ─────────────────────────────────────────────
+  const depInput = document.getElementById('departureDate');
+  const countdownEl = document.getElementById('countdown');
+
+  function updateCountdown() {
+    const val = depInput.value;
+    if (!val) { countdownEl.textContent = 'Stel je vertrekdatum in'; return; }
+    const dep = new Date(val);
+    const now = new Date();
+    const diff = dep - now;
+    if (diff < 0) { countdownEl.textContent = 'Vertrek geweest!'; return; }
+    const days = Math.ceil(diff / 86400000);
+    const weeks = Math.floor(days / 7);
+    const rem = days % 7;
+    countdownEl.textContent = weeks > 0
+      ? `Nog ${weeks} wk ${rem} dag${rem !== 1 ? 'en' : ''} (${days} dagen)`
+      : `Nog ${days} dag${days !== 1 ? 'en' : ''}`;
+  }
+
+  depInput.value = state.departureDate || '';
+  updateCountdown();
+
+  depInput.addEventListener('change', () => {
+    state.departureDate = depInput.value;
+    saveState(state);
+    updateCountdown();
+  });
+
+  // ─── Route stops ─────────────────────────────────────────────────────────────
+  document.getElementById('routeStops').querySelectorAll('.route-dot').forEach((dot, i) => {
+    if ((state.routeVisited || [])[i]) dot.closest('.route-step').classList.add('visited');
+    dot.addEventListener('click', () => {
+      const step = dot.closest('.route-step');
+      step.classList.toggle('visited');
+      const visited = Array.from(document.querySelectorAll('.route-step')).map(s => s.classList.contains('visited'));
+      state.routeVisited = visited;
+      saveState(state);
+    });
+  });
+
+  document.getElementById('addStop').addEventListener('click', () => {
+    const ul = document.getElementById('routeStops');
+    const li = document.createElement('li');
+    li.className = 'route-step';
+    li.dataset.visited = 'false';
+    li.innerHTML = `
+      <div class="route-dot"></div>
+      <div class="route-info">
+        <strong contenteditable="true" spellcheck="false">🌍 Nieuwe bestemming</strong>
+        <span contenteditable="true" spellcheck="false">Beschrijving</span>
+      </div>
+      <span class="route-duration" contenteditable="true" spellcheck="false">? weken</span>`;
+    li.querySelector('.route-dot').addEventListener('click', () => {
+      li.classList.toggle('visited');
+    });
+    ul.appendChild(li);
+    li.querySelector('strong').focus();
+  });
+
+  // ─── Budget calculator ───────────────────────────────────────────────────────
+  function recalcBudget() {
+    const huis    = +document.getElementById('b-huis').value || 0;
+    const spaar   = +document.getElementById('b-spaar').value || 0;
+    const vluchten= +document.getElementById('b-vluchten').value || 0;
+    const accom   = +document.getElementById('b-accom').value || 0;
+    const leven   = +document.getElementById('b-leven').value || 0;
+    const verzek  = +document.getElementById('b-verzek').value || 0;
+    const overig  = +document.getElementById('b-overig').value || 0;
+    const maanden = +document.getElementById('b-maanden').value || 12;
+
+    const income  = huis + spaar;
+    const expense = vluchten + (accom + leven) * maanden + verzek + overig;
+    const balance = income - expense;
+
+    const fmt = n => '€ ' + n.toLocaleString('nl-NL');
+    document.getElementById('pill-income').textContent  = fmt(income);
+    document.getElementById('pill-expense').textContent = fmt(expense);
+    const balEl = document.getElementById('pill-balance');
+    balEl.textContent = fmt(balance);
+    balEl.style.color = balance >= 0 ? 'var(--green)' : 'var(--red)';
+
+    // Save
+    ['b-huis','b-spaar','b-vluchten','b-accom','b-leven','b-verzek','b-overig','b-maanden'].forEach(id => {
+      state[id] = document.getElementById(id).value;
+    });
+    saveState(state);
+  }
+
+  // Restore budget inputs
+  ['b-huis','b-spaar','b-vluchten','b-accom','b-leven','b-verzek','b-overig','b-maanden'].forEach(id => {
+    const el = document.getElementById(id);
+    if (state[id] !== undefined) el.value = state[id];
+    el.addEventListener('input', recalcBudget);
+  });
+
+  recalcBudget();
+</script>
+</body>
+</html>
